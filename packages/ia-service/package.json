@@ -1,0 +1,12 @@
+{
+  "name": "@control-existencias/ia-service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "uvicorn src.main:app --reload --port 8000",
+    "start": "uvicorn src.main:app --host 0.0.0.0 --port 8000",
+    "lint": "ruff check src/",
+    "test": "pytest tests/",
+    "clean": "find . -type d -name __pycache__ -exec rm -rf {} +"
+  }
+}

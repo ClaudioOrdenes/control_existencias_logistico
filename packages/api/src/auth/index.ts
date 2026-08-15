@@ -1,0 +1,11 @@
+export { AuthModule } from './auth.module';
+export { AuthService } from './auth.service';
+export { AuthController } from './auth.controller';
+export { ProfileController } from './profile.controller';
+export { ProfileService } from './profile.service';
+export { JwtStrategy } from './strategies';
+export type { JwtPayload } from './interfaces';
+export { Roles, ROLES_KEY, CurrentUser } from './decorators';
+export { JwtAuthGuard, RolesGuard } from './guards';
+export { AuditMiddleware } from './middleware';
+export { OperadorFirmaDataDto } from './dto';

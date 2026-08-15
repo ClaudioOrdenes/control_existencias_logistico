@@ -1,0 +1,129 @@
+version: "3.9"
+
+services:
+  # ============================================
+  # Infrastructure Services
+  # ============================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: ce-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-control_existencias}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-control_existencias_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-control_existencias}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ce-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ce-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-control_existencias}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-dev_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ce-network
+
+  # ============================================
+  # Application Services
+  # ============================================
+  api:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+    container_name: ce-api
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${POSTGRES_USER:-control_existencias}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
+      DATABASE_NAME: ${POSTGRES_DB:-control_existencias_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-control_existencias}:${RABBITMQ_PASSWORD:-dev_password}@rabbitmq:5672
+      IA_SERVICE_URL: http://ia-service:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./packages/api/src:/app/packages/api/src
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ce-network
+
+  ia-service:
+    build:
+      context: .
+      dockerfile: packages/ia-service/Dockerfile
+    container_name: ce-ia-service
+    environment:
+      ENVIRONMENT: ${NODE_ENV:-development}
+      PORT: 8000
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-control_existencias}:${RABBITMQ_PASSWORD:-dev_password}@rabbitmq:5672
+      MODEL_PATH: /app/models
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./packages/ia-service/src:/app/src
+      - ./packages/ia-service/tests:/app/tests
+      - ia_models:/app/models
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ce-network
+
+  web-dashboard:
+    build:
+      context: .
+      dockerfile: packages/web-dashboard/Dockerfile
+    container_name: ce-web-dashboard
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./packages/web-dashboard/src:/app/packages/web-dashboard/src
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      - api
+    networks:
+      - ce-network
+
+# ============================================
+# Volumes
+# ============================================
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  ia_models:
+
+# ============================================
+# Networks
+# ============================================
+networks:
+  ce-network:
+    driver: bridge

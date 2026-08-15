@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+.next/
+**/.next/
+out/
+**/out/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Version control
+.git/
+.gitignore
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Testing
+coverage/
+**/coverage/
+.nyc_output/
+
+# Turbo cache
+.turbo/
+**/.turbo/
+
+# Documentation (not needed in containers)
+docs/
+*.pdf
+*.md
+!README.md
+
+# Mobile app (not containerized)
+packages/mobile/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Docker
+docker-compose.yml
+docker-compose.*.yml
+Dockerfile
+**/Dockerfile
